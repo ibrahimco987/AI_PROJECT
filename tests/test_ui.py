@@ -1,5 +1,6 @@
 """UI integration checks without starting a browser or model server."""
 
+import json
 import unittest
 from unittest.mock import patch
 
@@ -8,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 from src.dispatcher.tools import execute_tool
 from src.planning.search import Limits, plan
 from src.simulation.episode import SimulationConfig, simulate
-from src.ui.world_view import compact_world, delivery_order, dispatcher_route, edited_stops, move_segments, playback
+from src.ui.world_view import compact_world, delivery_order, dispatcher_route, edited_stops, map_figure, move_segments, playback
 from src.world.model import ROOT, load_official
 
 
@@ -44,6 +45,18 @@ class WorldViewTests(unittest.TestCase):
         self.assertEqual(move_segments((0, 0), [(10, 12)], "teleport"), [((0, 0), (10, 12), True)])
         self.assertEqual(move_segments((0, 0), [], "wait"), [])
 
+    def test_tunnel_markers_accept_json_coordinates(self):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+        a, b = self.world.endpoints
+        segments = [(a, b, True), (b, a, True)]
+        live = map_figure(self.world, 'UNIT TEST ONLY', segments=segments)
+        recorded = map_figure(self.world, 'UNIT TEST ONLY',
+                              segments=json.loads(json.dumps(segments)))
+        FigureCanvasAgg(recorded).draw()
+        self.assertEqual([item.get_offsets().tolist() for item in live.axes[0].collections],
+                         [item.get_offsets().tolist() for item in recorded.axes[0].collections])
+
     def test_playback_uses_saved_positions_cost_and_parcels(self):
         result = simulate(self.world, SimulationConfig(slip_probability=0))
         end = playback(result, result["player_turns"])
@@ -71,6 +84,20 @@ class StreamlitSmokeTests(unittest.TestCase):
 
     def start(self):
         return AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+
+    def test_semester_slider_displays_recorded_tunnel_leg(self):
+        world, _ = load_official()
+        app = AppTest.from_file(str(ROOT / 'tower_app.py'), default_timeout=45)
+        app.session_state['day'] = json.loads(json.dumps(dict(
+            seed=0, configuration='C2', on_time_rate=0., total_route_cost=0.,
+            rival_interceptions=0, replans=0,
+            routes=[dict(slot=0, vehicle=0, parcel=0, path=[world.start], rival_path=[]),
+                    dict(slot=0, vehicle=0, parcel=1, path=world.endpoints, rival_path=[])],
+            events=[], closures=[], schedule_history=[dict(slot=0, status='solved', assignments={})])))
+        app.run()
+        self.assertFalse(app.exception)
+        next(slider for slider in app.slider if slider.label == 'Executed leg').set_value(1).run()
+        self.assertFalse(app.exception)
 
     def test_planner_runs_and_invalidates_after_algorithm_change(self):
         app = self.start()

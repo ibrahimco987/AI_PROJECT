@@ -1,0 +1,3 @@
+# These supplied files have byte-for-byte archival checksum checks.
+AGENTS.md text eol=lf
+instructor/oel_instance.py text eol=lf

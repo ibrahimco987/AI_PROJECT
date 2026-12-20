@@ -123,7 +123,8 @@ def map_figure(world, stamp, *, player=None, rival=None, delivered=0, segments=(
     jumped = set()
     for a, b, jump in segments:
         if jump:
-            jumped.update((a, b))
+            # JSON recordings use lists, while live routes use tuples.
+            jumped.update((tuple(a), tuple(b)))
         else:
             ax.plot((a[1], b[1]), (a[0], b[0]), color=color, lw=2.1,
                     solid_capstyle="round", zorder=3, alpha=.80)

@@ -140,14 +140,16 @@ class WorldTests(unittest.TestCase):
     def test_original_files_preserved(self):
         expected = {
         "instructor/CS-370 AI  Open Ended Lab (OEL) Autonomous Delivery Agent Fall 2026.pdf": "c9770bea37e661cbda9fb4646b17ba5efdfab0afbba889219a78b3c372527b2b",
-        "instructor/Lab Manual till lab 8.docx": "3888a1a04bddedc043c8eac9dec3f8f31892853392b478d759528557de1b25ad",
+        # User-supplied updated 2026 manual replaces the unavailable OEL-era copy.
+        "instructor/CS-370_Artificial_Intelligence_Lab_Manual_Updated_2026.docx": "160220157b93ba9c87f737e6685f3299f09c4b5cb62e8923f0b80675b0d94fd6",
         "instructor/oel_instance.py": "56a2dcdcff64ae5c7d9ebe138f70921360fa6b15904f3d562fd91c98f0c09d4b",
         "config/instance.json": "0791aa928789ae0d5eda202b53f064f84638a9d98701fbd556d27d1b6e39c4aa",
         "config/grid_eb47ac61.npy": "ed460721a03790be26918c8eace8e33f9556ed21d15619e3bfdb3dc84290be37",
         "AGENTS.md": "ed01f337971dd5ac75ed8724197bc5b079a0018fe985270d891175742f01048b"
         }
         for path, digest in expected.items():
-            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest, path)
+            with self.subTest(path=path):
+                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest, path)
 
     def test_stamping_requires_member_configuration(self):
         with TemporaryDirectory() as temp:

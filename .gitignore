@@ -5,6 +5,7 @@ env/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+pytest-cache-files-*/
 .mypy_cache/
 .ruff_cache/
 .coverage
@@ -28,6 +29,7 @@ secrets.toml
 grid_*.npy
 instance.json
 /experiments/output/
+/output/
 *.log
 
 # Editor and OS files

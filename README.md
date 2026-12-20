@@ -1,3 +1,103 @@
+# Smart City Delivery Control Tower
+
+Semester extension of the group's OEL, based on commit
+`df73e429e68e6268ab8c57e49c3b4f6cb951be8e` and official city `eb47ac61`.
+The extension includes arbitrary parcel routing, the rival evaluation, fleet
+scheduling, fitted Bayesian risk, disruption-aware daily execution, four
+validated dispatcher tools, a semester dashboard and a generated report.
+
+## Run the semester project
+
+From this folder in PowerShell, use the existing working environment.
+
+```powershell
+$py = '..\AI_OEL\.venv\Scripts\python.exe'
+& $py run_project.py
+& $py -m streamlit run tower_app.py
+```
+
+The first command resumes saved checkpoints and rebuilds the report under
+`output/pdf/semester_project_report.pdf`. Use `--fresh` to regenerate all
+measurements. The dashboard supports manual fleet solving, recorded and fresh
+days, schedule versions, routes and the rival, risk queries, fitted probability
+tables, dispatcher calls and experiment downloads. For a clean machine create
+this folder's own environment using the setup instructions below and install
+the full requirements first.
+
+Exact inference is verified with pgmpy 1.0.0, PyTorch 2.15.0 and Pyro 1.9.2.
+These versions are pinned in requirements.txt because PyTorch 2.16 removed a
+TorchScript API used by Pyro. All three assessed queries execute pgmpy directly,
+and 1,458 query-and-evidence cases are cross-checked against enumeration. Use
+`& $py run_project.py --refresh-risk` to repeat the checks on the saved 2,400
+simulations. The dashboard also reports the active inference backend.
+Live dispatcher measurement requires LM Studio with the existing OEL model
+configuration. Unavailable model calls are recorded as unavailable.
+The semester adapter recognizes both `qwen3-4b-instruct-2507` and LM Studio's
+`qwen/qwen3-4b-2507` identifier. With the server running, use
+`& $py run_project.py --refresh-dispatcher` to replace the ten saved live-request
+measurements and rebuild the report.
+
+## Rival and fleet milestones
+
+```powershell
+& $py semester_evaluate.py all
+```
+
+Use `rival` or `fleet` in place of `all` to reproduce one evaluation. The defaults
+run 30 held-out rival games and give each fleet solver 15 seconds per workload.
+Generated, stamped records are under `experiments/output/semester/` and stay
+Git-ignored. The scripts were verified using the existing sibling
+`../AI_OEL/.venv/Scripts/python.exe` environment. Set up this project's own
+environment using the original instructions below when using another machine.
+
+See [semester progress](docs/SEMESTER_PROGRESS.md) for modelling assumptions,
+constraints, results and remaining work. A solver's `limit` status means that its
+run did not find a complete valid schedule within the budget. Inspect `verified`
+before using its assignments. The unfinished assignments from min-conflicts are
+diagnostic records.
+
+## Semester setup and routing
+
+Use the environment setup below, then restore the supplied private files under
+`config/`. From this directory run the following commands in PowerShell.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py prepare_project.py
+& $py -m pytest -q tests/test_control_tower_routing.py
+& $py control_tower.py --start 10 4 --goal 8 18 --goal 7 14
+& $py control_tower.py --start 10 4 --goal 8 18 --algorithm ucs
+```
+
+`prepare_project.py` regenerates metadata and the grid in memory, checks them
+against the supplied city, and writes `config/project.json` with the official
+semester extension. It uses `instructor/project_instance.py`, preserving the
+original OEL generator. The generated settings and roster stay Git-ignored.
+
+Python callers can import `plan(start, goals)` and `cost(a, b)` from
+`src.control_tower`. `plan` returns the existing OEL `SearchResult`, including
+the transitions, total cost and status. Every solved route is replayed before
+return. `cost` returns optimal directed travel cost or infinity for an unreachable
+leg. Invalid inputs and resource failures raise errors. Empty goal lists and
+goals at the start require zero travel. Repeated goals count as one destination.
+
+Use a `Router(world)` to reuse a city snapshot. It retains the original physical
+tunnel endpoints when destinations change. Standard parcels use terrain, wind
+and tunnel costs. Pass `fragile_destination=(row, col)` to apply the OEL proposed
+fragile surcharge until that parcel is delivered. This explicit cargo setting
+is separate from the generated vehicle capabilities.
+
+The original assignment PDF and the supplied updated 2026 lab manual are under
+`instructor/`. The manual keeps its supplied filename,
+`CS-370_Artificial_Intelligence_Lab_Manual_Updated_2026.docx`. Its SHA-256 is
+`160220157b93ba9c87f737e6685f3299f09c4b5cb62e8923f0b80675b0d94fd6`.
+This replaces the unavailable OEL-era manual whose recorded checksum began
+`3888a1a0`. Archive checks now require all supplied course files and enforce their
+checksums, along with those of the generator, official grid, metadata and AGENTS.
+The original generator uses LF line endings to match its preservation checksum.
+
+## Original OEL documentation
+
 # Autonomous Delivery Agent under Uncertainty and Competition
 
 CS-370 Artificial Intelligence Open Ended Lab.
